@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>資産管理アプリ 画面デザイン（テーマ切替）</title>
+<style>
+  /* ===== テーマ定義（設定で切替できる3パターン） ===== */
+  :root,.page[data-theme="blue"]{
+    --primary:#2f6fe0; --primary-deep:#1d4ed8; --primary-soft:#e8f0ff;
+    --ink:#1b2433; --sub:#6b7484; --line:#e6e9f0; --bg:#f4f6fb; --card:#ffffff; --track:#e3e8f2;
+  }
+  .page[data-theme="green"]{
+    --primary:#1f9d6b; --primary-deep:#15814f; --primary-soft:#e3f6ec;
+    --ink:#16261f; --sub:#647a70; --line:#e2ede7; --bg:#f2f8f4; --card:#ffffff; --track:#dfeee6;
+  }
+  .page[data-theme="dark"]{
+    --primary:#5b8def; --primary-deep:#8aabf7; --primary-soft:#1f2a42;
+    --ink:#eef2f8; --sub:#9aa6b8; --line:#2a3346; --bg:#0f1626; --card:#1a2336; --track:#232e46;
+  }
+  /* カテゴリ色（全テーマ共通のクリア発色） */
+  :root{
+    --cash:#3b82f6; --stock:#f0596b; --fund:#f5a623; --crypto:#15b89a; --realestate:#8b5cf6; --other:#94a3b8;
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:#e9edf5; color:#1b2433;
+    font-family:"Hiragino Kaku Gothic ProN","Segoe UI","Meiryo",sans-serif; -webkit-font-smoothing:antialiased;}
+  .page{max-width:1180px; margin:0 auto; padding:34px 24px 80px;}
+  .head{background:linear-gradient(135deg,var(--primary),var(--primary-deep)); color:#fff;
+    border-radius:22px; padding:30px 36px; margin-bottom:16px; box-shadow:0 14px 36px rgba(31,78,216,.22); transition:.25s;}
+  .head h1{margin:0 0 6px; font-size:25px;}
+  .head p{margin:0; opacity:.92; font-size:14px;}
+
+  /* テーマ切替バー */
+  .themebar{display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+    background:#fff; border-radius:16px; padding:14px 18px; margin-bottom:26px; box-shadow:0 4px 14px rgba(20,30,60,.06);}
+  .themebar .ttl{font-size:13px; font-weight:700; color:#6b7484; margin-right:4px;}
+  .tbtn{display:flex; align-items:center; gap:9px; border:2px solid #e6e9f0; background:#fff;
+    border-radius:12px; padding:9px 14px; cursor:pointer; font-size:13px; font-weight:700; color:#1b2433; transition:.15s;}
+  .tbtn:hover{border-color:#c7cfdd;}
+  .tbtn.on{border-color:var(--b-c); box-shadow:0 0 0 3px var(--b-c-soft);}
+  .tbtn .sw{width:34px; height:18px; border-radius:6px; display:inline-block;}
+  .hint{font-size:12px; color:#8a93a3; margin-left:auto;}
+
+  .frames{display:flex; flex-wrap:wrap; gap:34px; justify-content:center; margin-top:6px;}
+  .device{width:320px; flex:0 0 auto;}
+  .device .label{text-align:center; font-size:13px; color:#6b7484; margin-bottom:10px; font-weight:700;}
+  .phone{width:320px; height:670px; background:#0d1526; border-radius:46px; padding:12px;
+    box-shadow:0 24px 50px rgba(20,30,70,.28); position:relative;}
+  .notch{position:absolute; top:12px; left:50%; transform:translateX(-50%);
+    width:130px; height:26px; background:#0d1526; border-radius:0 0 18px 18px; z-index:30;}
+  .scr{width:100%; height:100%; background:var(--bg); border-radius:36px; overflow:hidden;
+    position:relative; display:flex; flex-direction:column; transition:.25s;}
+  .status{height:36px; display:flex; align-items:center; justify-content:space-between; padding:0 22px; font-size:12px; font-weight:700; color:var(--ink);}
+  .body{flex:1; overflow:hidden; padding:4px 16px 0;}
+  .navbar{height:62px; background:var(--card); border-top:1px solid var(--line);
+    display:flex; justify-content:space-around; align-items:center; padding-bottom:8px;}
+  .nav{display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10px; color:var(--sub); font-weight:700;}
+  .nav.active{color:var(--primary);}
+  .nav .ic{width:22px; height:22px;}
+
+  .datepick{display:flex; align-items:center; justify-content:center; gap:8px;
+    font-size:13px; color:var(--ink); margin:6px 0 2px; font-weight:700;}
+  .total-card{background:linear-gradient(135deg,var(--primary),var(--primary-deep)); color:#fff; border-radius:22px;
+    padding:18px 20px 16px; box-shadow:0 12px 26px rgba(31,78,216,.30); margin-bottom:14px;}
+  .total-card .cap{font-size:12px; opacity:.9; font-weight:600;}
+  .total-card .amt{font-size:31px; font-weight:800; letter-spacing:.01em; margin-top:2px;}
+  .cmp{display:flex; margin-top:13px; gap:2px;}
+  .cmp > div{flex:1; text-align:center; padding:2px 0;}
+  .cmp > div + div{border-left:1px solid rgba(255,255,255,.22);}
+  .cmp span{display:block; font-size:10px; opacity:.85;}
+  .cmp b{display:block; font-size:13px; font-weight:800; margin-top:2px;}
+  .pie-wrap{background:var(--card); border-radius:20px; padding:18px; box-shadow:0 6px 18px rgba(20,30,60,.06);
+    display:flex; align-items:center; gap:16px;}
+  .pie{width:120px; height:120px; border-radius:50%; flex:0 0 auto; position:relative;
+    background:conic-gradient(var(--stock) 0 40%, var(--cash) 40% 75%, var(--fund) 75% 90%, var(--crypto) 90% 100%);}
+  .pie::after{content:""; position:absolute; inset:31px; background:var(--card); border-radius:50%;}
+  .pie .center{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:2;}
+  .pie .center small{font-size:9px; color:var(--sub); font-weight:600;}
+  .pie .center b{font-size:14px; font-weight:800; color:var(--ink);}
+  .legend{flex:1; display:flex; flex-direction:column; gap:10px;}
+  .legend .row{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--ink);}
+  .legend .row .dot{width:12px; height:12px; border-radius:4px;}
+  .legend .row .pct{margin-left:auto; font-weight:800;}
+  .swipehint{text-align:center; font-size:11px; color:var(--sub); margin-top:12px; font-weight:600;}
+
+  .scrtitle{font-size:17px;color:var(--ink);font-weight:800;margin:8px 2px;}
+  .seg{display:flex; background:var(--track); border-radius:12px; padding:3px; margin:4px 0 14px; font-size:12px;}
+  .seg span{flex:1; text-align:center; padding:6px 0; border-radius:9px; color:var(--sub); font-weight:700;}
+  .seg span.on{background:var(--card); color:var(--primary); box-shadow:0 2px 6px rgba(20,30,60,.12);}
+  .chart-card{background:var(--card); border-radius:20px; padding:16px; box-shadow:0 6px 18px rgba(20,30,60,.06); margin-bottom:14px;}
+  .chart-card .cap{font-size:12px; color:var(--sub); font-weight:600;}
+  .chart-card .big{font-size:23px; font-weight:800; margin:2px 0 8px; color:var(--ink);}
+  .filterbar{display:flex; align-items:center; gap:8px; background:var(--card); border-radius:14px;
+    padding:11px 14px; box-shadow:0 6px 18px rgba(20,30,60,.06); font-size:12.5px; font-weight:600; color:var(--ink);}
+  .chip{background:var(--primary-soft); color:var(--primary); border-radius:20px; padding:4px 12px; font-weight:700; font-size:12px;}
+
+  .inp-head{display:flex; justify-content:space-between; align-items:center; margin:6px 2px 12px;}
+  .inp-head .acts{display:flex; align-items:center; gap:8px;}
+  .inp-head .save{background:var(--primary); color:#fff; padding:8px 18px; border-radius:20px; font-size:13px; font-weight:700;}
+  .inp-head .clear{background:transparent; color:var(--sub); border:1.5px solid var(--line); padding:7px 14px; border-radius:20px; font-size:12.5px; font-weight:700;}
+  .inp-head .date{font-size:13px; color:var(--ink); font-weight:700;}
+  .field{background:var(--card); border-radius:14px; padding:12px 14px; margin-bottom:10px;
+    display:flex; align-items:center; gap:10px; box-shadow:0 3px 10px rgba(20,30,60,.05);}
+  .field .nm{font-size:14px; flex:1; font-weight:600; color:var(--ink);}
+  .field .cat{width:10px; height:10px; border-radius:3px;}
+  .field .val{width:76px; text-align:right; font-size:16px; font-weight:800; color:var(--ink);
+    border:1.5px solid var(--line); border-radius:9px; padding:5px 8px; background:transparent;}
+  .field .val.empty{color:var(--sub); font-weight:500; opacity:.6;}
+  .field .unit{font-size:12px; color:var(--primary); background:var(--primary-soft); border-radius:8px; padding:5px 9px; font-weight:700;}
+  .inp-note{font-size:11px; color:var(--sub); text-align:center; margin-top:8px; line-height:1.7; font-weight:600;}
+
+  .set-group{background:var(--card); border-radius:16px; overflow:hidden; margin-bottom:14px; box-shadow:0 4px 12px rgba(20,30,60,.05);}
+  .set-title{font-size:11px; color:var(--sub); margin:14px 6px 7px; letter-spacing:.05em; font-weight:700;}
+  .set-row{display:flex; align-items:center; gap:12px; padding:13px 16px; border-bottom:1px solid var(--line); font-size:13.5px; font-weight:600; color:var(--ink);}
+  .set-row:last-child{border-bottom:none;}
+  .set-row .arrow{margin-left:auto; color:var(--sub); opacity:.6;}
+  .set-row .tsw{width:26px;height:15px;border-radius:5px;}
+  .radio{width:18px; height:18px; border-radius:50%; border:2px solid var(--primary); display:flex; align-items:center; justify-content:center; flex:0 0 auto;}
+  .radio.on::after{content:""; width:9px; height:9px; border-radius:50%; background:var(--primary);}
+  .radio.off{border-color:var(--sub); opacity:.5;}
+
+  /* ホーム上部の⋯メニュー */
+  .topbar{display:flex; align-items:center; justify-content:space-between; margin:2px 2px 0;}
+  .topbar .ttl{font-size:15px; font-weight:800; color:var(--ink);}
+  .topbar .menu{font-size:20px; font-weight:800; color:var(--sub); letter-spacing:1px; padding:0 4px;}
+
+  /* 記録一覧（履歴） */
+  .hist-row{display:flex; align-items:center; gap:12px; background:var(--card); border-radius:14px;
+    padding:13px 15px; margin-bottom:9px; box-shadow:0 3px 10px rgba(20,30,60,.05);}
+  .hist-row .d{font-size:13.5px; font-weight:700; color:var(--ink);}
+  .hist-row .t{margin-left:auto; font-size:15px; font-weight:800; color:var(--ink);}
+  .hist-row .chev{color:var(--sub); opacity:.5;}
+  .hist-row.sw{position:relative; overflow:hidden;}
+  .hist-row.sw .del{position:absolute; right:0; top:0; bottom:0; width:64px; background:var(--stock);
+    color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; border-radius:0 14px 14px 0;}
+  .hist-row.sw .inner{display:flex; align-items:center; gap:12px; width:100%; transform:translateX(-64px); padding-right:8px;}
+  .hist-hint{text-align:center; font-size:11px; color:var(--sub); margin-top:6px; font-weight:600;}
+
+  /* カレンダー */
+  .cal{background:var(--card); border-radius:16px; padding:14px 14px 16px; box-shadow:0 4px 12px rgba(20,30,60,.05); margin-top:8px;}
+  .cal-head{display:flex; justify-content:space-between; align-items:center; font-weight:800; color:var(--ink); font-size:15px; margin-bottom:12px; padding:0 4px;}
+  .cal-head .nav-m{color:var(--sub); font-size:16px; font-weight:800;}
+  .cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:4px;}
+  .cal-grid .wd{font-size:10px; color:var(--sub); text-align:center; font-weight:700; padding-bottom:4px;}
+  .cal-grid .day{aspect-ratio:1; display:flex; align-items:center; justify-content:center; font-size:12.5px;
+    color:var(--ink); border-radius:9px; position:relative; font-weight:600;}
+  .cal-grid .day.muted{color:var(--sub); opacity:.35;}
+  .cal-grid .day.rec{background:var(--primary-soft);}
+  .cal-grid .day.rec::after{content:""; width:5px; height:5px; border-radius:50%; background:var(--primary); position:absolute; bottom:4px; left:50%; transform:translateX(-50%);}
+  .cal-grid .day.sel{background:var(--primary); color:#fff;}
+  .cal-grid .day.sel::after{background:#fff;}
+  .cal-legend{display:flex; gap:18px; justify-content:center; font-size:11px; color:var(--sub); margin-top:14px; font-weight:600;}
+  .cal-legend i{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--primary); margin-right:5px; vertical-align:middle;}
+  .cal-legend .box{display:inline-block; width:12px; height:12px; border-radius:4px; background:var(--primary); margin-right:5px; vertical-align:middle;}
+  .cal-cap{text-align:center; font-size:11px; color:var(--sub); margin-top:10px; font-weight:600; line-height:1.7;}
+
+  .foot{text-align:center; color:#8a93a3; font-size:12.5px; margin-top:42px;}
+</style>
+</head>
+<body>
+<div class="page" data-theme="blue">
+
+  <div class="head">
+    <h1>資産管理アプリ ＿ 画面デザイン（テーマ切替）</h1>
+    <p>設定で配色を3パターン切替 ／ ホームに 前回比・前月比・前年比 ／ 作成: クロ</p>
+  </div>
+
+  <div class="themebar">
+    <span class="ttl">テーマを試す ▶</span>
+    <button class="tbtn on" data-set="blue"  style="--b-c:#2f6fe0;--b-c-soft:#dbe7ff;"><span class="sw" style="background:linear-gradient(135deg,#2f6fe0,#1d4ed8)"></span>トラストブルー</button>
+    <button class="tbtn" data-set="green" style="--b-c:#1f9d6b;--b-c-soft:#d6f1e3;"><span class="sw" style="background:linear-gradient(135deg,#1f9d6b,#15814f)"></span>カームグリーン</button>
+    <button class="tbtn" data-set="dark"  style="--b-c:#5b8def;--b-c-soft:#cdd9f6;"><span class="sw" style="background:linear-gradient(135deg,#1a2336,#0f1626)"></span>ダークモード</button>
+    <span class="hint">↑ クリックで全画面が切り替わります</span>
+  </div>
+
+  <div class="frames">
+
+    <!-- HOME -->
+    <div class="device">
+      <div class="label">① ホーム（資産構成）</div>
+      <div class="phone"><div class="notch"></div><div class="scr">
+        <div class="status"><span>9:41</span><span>● ● ●</span></div>
+        <div class="body">
+          <div class="topbar"><span class="ttl">ホーム</span></div>
+          <div class="datepick">◀&nbsp;&nbsp;2026-06-20 の記録&nbsp;&nbsp;▶</div>
+          <div class="total-card">
+            <div class="cap">総資産</div>
+            <div class="amt">¥12,800,000</div>
+            <div class="cmp">
+              <div><span>前回比</span><b>+32.0万</b></div>
+              <div><span>前月比</span><b>+85.0万</b></div>
+              <div><span>前年比</span><b>+210万</b></div>
+            </div>
+          </div>
+          <div class="pie-wrap">
+            <div class="pie"><div class="center"><small>合計</small><b>1,280万</b></div></div>
+            <div class="legend">
+              <div class="row"><span class="dot" style="background:var(--stock)"></span>株式<span class="pct">40%</span></div>
+              <div class="row"><span class="dot" style="background:var(--cash)"></span>現金<span class="pct">35%</span></div>
+              <div class="row"><span class="dot" style="background:var(--fund)"></span>投信<span class="pct">15%</span></div>
+              <div class="row"><span class="dot" style="background:var(--crypto)"></span>暗号<span class="pct">10%</span></div>
+            </div>
+          </div>
+          <div class="swipehint">← スワイプで記録日を移動 →</div>
+        </div>
+        <div class="navbar">
+          <div class="nav active"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>ホーム</div>
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-6 4 4 7-9"/></svg>推移</div>
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>入力</div>
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>設定</div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- TREND -->
+    <div class="device">
+      <div class="label">② 推移（心臓）</div>
+      <div class="phone"><div class="notch"></div><div class="scr">
+        <div class="status"><span>9:41</span><span>● ● ●</span></div>
+        <div class="body">
+          <div class="scrtitle">資産推移</div>
+          <div class="seg"><span>1M</span><span class="on">6M</span><span>1Y</span><span>全期間</span></div>
+          <div class="chart-card">
+            <div class="cap">総資産</div>
+            <div class="big">¥12,800,000</div>
+            <svg viewBox="0 0 280 120" width="100%" height="120">
+              <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--primary)" stop-opacity="0.28"/>
+                <stop offset="100%" stop-color="var(--primary)" stop-opacity="0"/>
+              </linearGradient></defs>
+              <path d="M0,95 L40,88 L80,92 L120,70 L160,74 L200,50 L240,40 L280,22 L280,120 L0,120 Z" fill="url(#g)"/>
+              <path d="M0,95 L40,88 L80,92 L120,70 L160,74 L200,50 L240,40 L280,22" fill="none" stroke="var(--primary)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="280" cy="22" r="4.5" fill="var(--primary)"/>
+            </svg>
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--sub);margin-top:4px;font-weight:600;">
+              <span>1月</span><span>2月</span><span>3月</span><span>4月</span><span>5月</span><span>6月</span>
+            </div>
+          </div>
+          <div class="filterbar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>
+            フィルター&nbsp;<span class="chip">株式</span><span class="chip">期間: 6M</span>
+          </div>
+        </div>
+        <div class="navbar">
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>ホーム</div>
+          <div class="nav active"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-6 4 4 7-9"/></svg>推移</div>
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>入力</div>
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>設定</div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- INPUT -->
+    <div class="device">
+      <div class="label">③ 入力（一括）</div>
+      <div class="phone"><div class="notch"></div><div class="scr">
+        <div class="status"><span>9:41</span><span>● ● ●</span></div>
+        <div class="body">
+          <div class="topbar"><span class="ttl">入力</span><span class="menu" title="記録一覧">⋯</span></div>
+          <div class="inp-head"><span class="date">📅 2026-06-23 ▾</span><span class="acts"><span class="clear">一括クリア</span><span class="save">保存</span></span></div>
+          <div class="field"><span class="cat" style="background:var(--cash)"></span><span class="nm">楽天銀行</span><span class="val empty">前回値</span><span class="unit">万 ▾</span></div>
+          <div class="field"><span class="cat" style="background:var(--cash)"></span><span class="nm">三井住友</span><span class="val empty">前回値</span><span class="unit">万 ▾</span></div>
+          <div class="field"><span class="cat" style="background:var(--stock)"></span><span class="nm">日本株</span><span class="val">300</span><span class="unit">万 ▾</span></div>
+          <div class="field"><span class="cat" style="background:var(--fund)"></span><span class="nm">投資信託</span><span class="val empty">前回値</span><span class="unit">万 ▾</span></div>
+          <div class="field"><span class="cat" style="background:var(--crypto)"></span><span class="nm">ビットコイン</span><span class="val">50</span><span class="unit">万 ▾</span></div>
+          <div class="inp-note">日付タップでカレンダー／単位「万▾」タップで 円・千円・万 切替<br>空欄は前回値・0は明示入力／右上「⋯」から記録一覧</div>
+        </div>
+        <div class="navbar">
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>ホーム</div>
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-6 4 4 7-9"/></svg>推移</div>
+          <div class="nav active"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>入力</div>
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>設定</div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="device">
+      <div class="label">④ 設定</div>
+      <div class="phone"><div class="notch"></div><div class="scr">
+        <div class="status"><span>9:41</span><span>● ● ●</span></div>
+        <div class="body">
+          <div class="scrtitle">設定</div>
+          <div class="set-title">テーマ（配色）</div>
+          <div class="set-group">
+            <div class="set-row"><span class="tsw" style="background:linear-gradient(135deg,#2f6fe0,#1d4ed8)"></span>トラストブルー<div class="radio on" style="margin-left:auto"></div></div>
+            <div class="set-row"><span class="tsw" style="background:linear-gradient(135deg,#1f9d6b,#15814f)"></span>カームグリーン<div class="radio off" style="margin-left:auto"></div></div>
+            <div class="set-row"><span class="tsw" style="background:linear-gradient(135deg,#1a2336,#0f1626)"></span>ダークモード<div class="radio off" style="margin-left:auto"></div></div>
+          </div>
+          <div class="set-title">入力方法</div>
+          <div class="set-group">
+            <div class="set-row"><div class="radio on"></div>一括入力</div>
+            <div class="set-row"><div class="radio off"></div>項目ごとに入力</div>
+          </div>
+          <div class="set-title">通知・セキュリティ</div>
+          <div class="set-group">
+            <div class="set-row">🔔 入力リマインダー通知<span class="arrow">›</span></div>
+            <div class="set-row">🔒 アプリロック（Face ID）<span class="arrow">›</span></div>
+          </div>
+          <div class="set-title">データ</div>
+          <div class="set-group">
+            <div class="set-row">📁 カテゴリ管理<span class="arrow">›</span></div>
+            <div class="set-row">💾 バックアップ / 復元<span class="arrow">›</span></div>
+            <div class="set-row" style="color:var(--stock);">🗑 登録データを初期化<span class="arrow" style="color:var(--stock);opacity:.6;">›</span></div>
+          </div>
+        </div>
+        <div class="navbar">
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>ホーム</div>
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-6 4 4 7-9"/></svg>推移</div>
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>入力</div>
+          <div class="nav active"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>設定</div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- CALENDAR -->
+    <div class="device">
+      <div class="label">⑤ カレンダー（入力画面の日付タップ）</div>
+      <div class="phone"><div class="notch"></div><div class="scr">
+        <div class="status"><span>9:41</span><span>● ● ●</span></div>
+        <div class="body">
+          <div class="topbar"><span class="ttl">記録日を選択</span><span class="menu" style="font-size:14px;color:var(--primary);">閉じる</span></div>
+          <div class="cal">
+            <div class="cal-head"><span class="nav-m">‹</span><span>2026年 6月</span><span class="nav-m">›</span></div>
+            <div class="cal-grid">
+              <div class="wd">日</div><div class="wd">月</div><div class="wd">火</div><div class="wd">水</div><div class="wd">木</div><div class="wd">金</div><div class="wd">土</div>
+              <div class="day muted">31</div><div class="day">1</div><div class="day">2</div><div class="day">3</div><div class="day">4</div><div class="day rec">5</div><div class="day">6</div>
+              <div class="day">7</div><div class="day">8</div><div class="day">9</div><div class="day">10</div><div class="day">11</div><div class="day rec">12</div><div class="day">13</div>
+              <div class="day">14</div><div class="day rec">15</div><div class="day">16</div><div class="day">17</div><div class="day">18</div><div class="day">19</div><div class="day rec">20</div>
+              <div class="day">21</div><div class="day">22</div><div class="day sel">23</div><div class="day">24</div><div class="day">25</div><div class="day">26</div><div class="day">27</div>
+              <div class="day">28</div><div class="day">29</div><div class="day">30</div><div class="day muted">1</div><div class="day muted">2</div><div class="day muted">3</div><div class="day muted">4</div>
+            </div>
+            <div class="cal-legend"><span><i></i>記録あり</span><span><span class="box"></span>選択中</span></div>
+          </div>
+          <div class="cal-cap">記録のある日（●）をタップ → 編集／ない日をタップ → 新規入力</div>
+        </div>
+        <div class="navbar">
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>ホーム</div>
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-6 4 4 7-9"/></svg>推移</div>
+          <div class="nav active"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>入力</div>
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>設定</div>
+        </div>
+      </div></div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="device">
+      <div class="label">⑥ 記録一覧（入力の⋯から）</div>
+      <div class="phone"><div class="notch"></div><div class="scr">
+        <div class="status"><span>9:41</span><span>● ● ●</span></div>
+        <div class="body">
+          <div class="topbar"><span class="ttl">記録一覧</span><span class="menu" style="font-size:14px;color:var(--primary);">閉じる</span></div>
+          <div style="height:8px"></div>
+          <div class="hist-row"><span class="d">2026-06-20</span><span class="t">¥12,800,000</span><span class="chev">›</span></div>
+          <div class="hist-row sw">
+            <div class="del">削除</div>
+            <div class="inner"><span class="d">2026-05-31</span><span class="t">¥12,480,000</span><span class="chev">›</span></div>
+          </div>
+          <div class="hist-row"><span class="d">2026-05-15</span><span class="t">¥12,210,000</span><span class="chev">›</span></div>
+          <div class="hist-row"><span class="d">2026-04-30</span><span class="t">¥11,950,000</span><span class="chev">›</span></div>
+          <div class="hist-row"><span class="d">2026-03-31</span><span class="t">¥11,600,000</span><span class="chev">›</span></div>
+          <div class="hist-hint">タップで編集／左スワイプで削除</div>
+        </div>
+        <div class="navbar">
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>ホーム</div>
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-6 4 4 7-9"/></svg>推移</div>
+          <div class="nav active"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>入力</div>
+          <div class="nav"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>設定</div>
+        </div>
+      </div></div>
+    </div>
+
+  </div>
+
+  <div class="foot">
+    資産管理アプリ 画面デザイン（テーマ切替）v1.5 ／ 2026-06-23 ／ 作成: クロ<br>
+    ※上部ボタンで3テーマを切替できます。編集は入力画面のカレンダーから／記録一覧は入力の⋯から／設定にデータ初期化。
+  </div>
+
+</div>
+
+<script>
+  const page = document.querySelector('.page');
+  document.querySelectorAll('.tbtn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('on'));
+      btn.classList.add('on');
+      page.setAttribute('data-theme', btn.dataset.set);
+    });
+  });
+</script>
+</body>
+</html>
